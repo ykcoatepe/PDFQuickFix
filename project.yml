@@ -46,6 +46,12 @@ targets:
         CFBundleVersion: "5"
         CFBundleShortVersionString: "1.1.3"
         LSApplicationCategoryType: public.app-category.productivity
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: PDF
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - com.adobe.pdf
         NSServices:
           - NSMenuItem:
               default: PDFQuickFix/Sanitize PDF for Sharing

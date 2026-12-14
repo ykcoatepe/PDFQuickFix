@@ -1,7 +1,38 @@
+import AppKit
 @testable import PDFQuickFix
 import XCTest
 
 final class AppLaunchWindowPolicyTests: XCTestCase {
+    func testApplicationDeclaresPDFSupport() throws {
+        let bundle = Bundle(for: PDFQuickFixAppDelegate.self)
+        let types = try XCTUnwrap(bundle.object(forInfoDictionaryKey: "CFBundleDocumentTypes") as? [[String: Any]])
+        XCTAssertTrue(types.contains {
+            ($0["LSItemContentTypes"] as? [String])?.contains("com.adobe.pdf") == true &&
+                $0["CFBundleTypeRole"] as? String == "Editor"
+        })
+    }
+
+    @MainActor
+    func testFinderOpenCreatesOnlyPDFWindowsAndReleasesThemOnClose() throws {
+        let delegate = PDFQuickFixAppDelegate()
+        let existing = Set(NSApp.windows)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).PDF")
+        let pdf = try XCTUnwrap(CGContext(url as CFURL, mediaBox: nil, nil))
+        pdf.beginPDFPage(nil)
+        pdf.endPDFPage()
+        pdf.closePDF()
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        XCTAssertTrue(delegate.applicationShouldOpenUntitledFile(NSApp))
+        delegate.application(NSApp, open: [url.deletingPathExtension().appendingPathExtension("txt"),
+                                           try XCTUnwrap(URL(string: "https://example.org/sample.pdf")), url])
+        let opened = NSApp.windows.filter { !existing.contains($0) && $0.title == AppLaunchWindowPolicy.mainWindowTitle }
+        XCTAssertEqual(opened.count, 1)
+        XCTAssertFalse(delegate.applicationShouldOpenUntitledFile(NSApp))
+        opened.forEach { $0.close() }
+        XCTAssertTrue(delegate.applicationShouldOpenUntitledFile(NSApp))
+    }
+
     func testFinderQuickActionReceiptCountsAsUserFacingWindow() {
         XCTAssertTrue(AppLaunchWindowPolicy.isUserFacingWindow(
             title: AppLaunchWindowPolicy.finderReceiptWindowTitle,

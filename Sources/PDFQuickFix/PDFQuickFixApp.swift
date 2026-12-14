@@ -91,6 +91,26 @@ struct PDFQuickFixApp: App {
 final class PDFQuickFixAppDelegate: NSObject, NSApplicationDelegate {
     private let finderQuickActionService = FinderQuickActionService()
     private var hasCompletedInitialActivation = false
+    private var fileWindows: [ObjectIdentifier: NSWindowController] = [:]
+
+    @MainActor
+    func applicationShouldOpenUntitledFile(_: NSApplication) -> Bool {
+        fileWindows.isEmpty
+    }
+
+    @MainActor
+    func application(_: NSApplication, open urls: [URL]) {
+        for url in urls where url.isFileURL && url.pathExtension.lowercased() == "pdf" {
+            showMainWindow(fileURL: url)
+        }
+    }
+
+    @MainActor
+    @objc private func fileWindowWillClose(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow else { return }
+        NotificationCenter.default.removeObserver(self, name: NSWindow.willCloseNotification, object: window)
+        fileWindows.removeValue(forKey: ObjectIdentifier(window))
+    }
 
     @MainActor
     func applicationShouldTerminate(_: NSApplication) -> NSApplication.TerminateReply {
@@ -164,7 +184,12 @@ final class PDFQuickFixAppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
-        let rootView = ContentView()
+        showMainWindow(fileURL: nil)
+    }
+
+    @MainActor
+    private func showMainWindow(fileURL: URL?) {
+        let rootView = ContentView(fileURL: fileURL)
             .frame(minWidth: 960, minHeight: 640)
             .environmentObject(PDFQuickFixSharedState.aiSettings)
             .environmentObject(PDFQuickFixSharedState.aiInteractions)
@@ -175,8 +200,15 @@ final class PDFQuickFixAppDelegate: NSObject, NSApplicationDelegate {
         window.setContentSize(NSSize(width: 1120, height: 760))
         window.center()
         window.isReleasedWhenClosed = false
-        PDFQuickFixWindowKeeper.mainWindowController = NSWindowController(window: window)
-        PDFQuickFixWindowKeeper.mainWindowController?.showWindow(nil)
+        let controller = NSWindowController(window: window)
+        if fileURL != nil {
+            fileWindows[ObjectIdentifier(window)] = controller
+            NotificationCenter.default.addObserver(self, selector: #selector(fileWindowWillClose(_:)),
+                                                   name: NSWindow.willCloseNotification, object: window)
+        } else {
+            PDFQuickFixWindowKeeper.mainWindowController = controller
+        }
+        controller.showWindow(nil)
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
     }

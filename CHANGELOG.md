@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Opening PDFs from Finder now loads each file in its own Reader window, including when PDFQuickFix is already running.
+
 ## [1.1.3] - 2026-11-18
 
 ### Security

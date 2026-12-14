@@ -24,7 +24,10 @@ struct ContentView: View {
         @State private var batchEvidenceUITestWindowController: BatchSanitizeWindowController?
     #endif
 
-    init() {
+    @State private var pendingFileURL: URL?
+
+    init(fileURL: URL? = nil) {
+        _pendingFileURL = State(initialValue: fileURL)
         var initialMode: AppMode = .reader
         let recentFiles: RecentFilesManager
         #if DEBUG
@@ -94,6 +97,10 @@ struct ContentView: View {
             .frame(width: 0, height: 0)
         }
         .task {
+            if let url = pendingFileURL {
+                pendingFileURL = nil
+                readerController.open(url: url)
+            }
             readerController.configureCopilotAI(settings: aiSettings, interactionStore: aiInteractions)
             #if DEBUG
                 prepareCleanupReviewUITestFixtureIfNeeded()
@@ -105,10 +112,6 @@ struct ContentView: View {
         }
         .onChange(of: aiSettings.requestTimeoutSeconds) { _ in
             readerController.configureCopilotAI(settings: aiSettings, interactionStore: aiInteractions)
-        }
-        .onOpenURL { url in
-            // When launched via "Open With" or file double-click
-            readerController.open(url: url)
         }
         #if DEBUG
         .overlay(alignment: .bottomLeading) {
@@ -416,7 +419,8 @@ struct UnifiedToolbar: View {
                     Image(systemName: "xmark.circle")
                 }
                 .buttonStyle(.plain)
-                .help("Close Document")
+                .help("Close PDF and keep this window open (⌘W)")
+                .accessibilityLabel("Close Document")
                 .disabled(readerController.document == nil)
             }
 
@@ -546,7 +550,7 @@ struct UnifiedToolbar: View {
                         .frame(width: 28, height: 28)
                 }
                 .buttonStyle(.plain)
-                .help("Close Document")
+                .help("Close PDF and keep this window open (⌘W)")
                 .accessibilityLabel("Close Document")
                 .disabled(studioController.document == nil)
             }
