@@ -31,6 +31,10 @@ You should see the PDFQuickFix window with **Reader**, **QuickFix**, **Studio**,
 2. Select the sample PDF.
 3. Search for a known phrase and move through a few pages.
 
+You can also use **Open With > PDFQuickFix** in Finder. If PDFQuickFix is your default PDF app, double-click the file. Each PDF opens in a separate Reader window.
+
+To close just the PDF and keep the window open, press **⌘W**, choose **File > Close Document**, or click the circled × in the toolbar. If you have unsaved edits, you can save them, discard them, or cancel.
+
 The document should remain readable and searchable. Reader is the inspection surface. Use **Studio** when you need page organization or visual editing, **QuickFix** for OCR and heavier cleanup jobs, and **Split** for split/merge workflows.
 
 ## Step 3: Create a safer outbound copy
